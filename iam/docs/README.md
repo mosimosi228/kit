@@ -107,6 +107,33 @@ err = client.RecordTimeline(ctx, userID, "order.created", "Created order #42", m
 events, err := client.ListTimeline(ctx, iam.ListTimelineFilter{UserID: userID})
 ```
 
+## Account, TOTP and external sign-in
+
+`Login` stays password-only. `LoginWith` sends the 6-digit code in the same body when TOTP is active. Account methods use the configured client secret and can change only that project's user. Email is not part of `UpdateAccount`.
+
+```go
+tokens, err = client.LoginWith(ctx, email, password, code)
+
+name := "ada"
+account, err := client.UpdateAccount(ctx, userID, iam.UpdateAccount{
+    Username: &name,
+    Profile:  map[string]any{"city": "msk"},
+})
+err = client.ChangePassword(ctx, userID, currentPassword, newPassword)
+err = client.SetFirstPassword(ctx, userID, password)
+state, err := client.CredentialState(ctx, userID)
+setup, err := client.StartTOTP(ctx, userID, currentPassword)
+state, err = client.ConfirmTOTP(ctx, userID, setupCode)
+state, err = client.DisableTOTP(ctx, userID, code)
+
+startURL, err := client.OAuthStartURL(iam.OAuthStart{
+    Provider:    "google",
+    RedirectURI: "https://app.example/callback",
+    State:       rawState,
+})
+tokens, err = client.ExchangeOAuthCode(ctx, code)
+```
+
 ## HTTP Middleware
 
 ```go

@@ -159,3 +159,36 @@ type ListTimelineFilter struct {
 	Page   int
 	Limit  int
 }
+
+// UpdateAccount changes username and merges the project profile. Nil fields are left unchanged.
+type UpdateAccount struct {
+	Username *string
+	Profile  map[string]any
+}
+
+// Account is the username and project profile after an update.
+type Account struct {
+	Username string          `json:"username"`
+	Profile  json.RawMessage `json:"profile"`
+}
+
+// CredentialState says whether a password exists and how far TOTP has gone: off, pending, or active.
+type CredentialState struct {
+	Password bool   `json:"password"`
+	TOTP     string `json:"totp"`
+}
+
+// TOTPSetup is the secret returned once when TOTP is started.
+type TOTPSetup struct {
+	Secret  string `json:"secret"`
+	OTPAuth string `json:"otpauth"`
+}
+
+// OAuthStart names the browser start of an external sign-in.
+type OAuthStart struct {
+	Provider    string
+	RedirectURI string
+	State       string
+	OrgID       string
+	RoleID      string
+}

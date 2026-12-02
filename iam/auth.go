@@ -48,13 +48,18 @@ func (c *Client) RegisterWith(ctx context.Context, in RegisterRequest) (Tokens, 
 	return tokens, err
 }
 
-// Login authenticates a user in the client's default organization via POST /api/v1/login
-// and returns an access_token (15m) and refresh_token (30d).
+// Login authenticates a user in the client's default organization via POST /api/v1/login.
 func (c *Client) Login(ctx context.Context, email, password string) (Tokens, error) {
+	return c.LoginWith(ctx, email, password, "")
+}
+
+// LoginWith authenticates with a password and, when TOTP is active, a 6-digit code.
+// An empty code is correct for a person who has no active TOTP.
+func (c *Client) LoginWith(ctx context.Context, email, password, code string) (Tokens, error) {
 	if c == nil {
 		return Tokens{}, ErrNotConfigured
 	}
-	return c.LoginInOrg(ctx, c.OrgID, email, password)
+	return c.login(ctx, c.OrgID, email, password, code)
 }
 
 // LoginInOrg authenticates a user in a specific organization (falling back to Client.OrgID if orgID is empty).
@@ -62,19 +67,27 @@ func (c *Client) LoginInOrg(ctx context.Context, orgID, email, password string) 
 	if c == nil {
 		return Tokens{}, ErrNotConfigured
 	}
+	return c.login(ctx, orgID, email, password, "")
+}
+
+func (c *Client) login(ctx context.Context, orgID, email, password, code string) (Tokens, error) {
 	org := strings.TrimSpace(orgID)
 	if org == "" {
 		org = c.OrgID
 	}
-	var tokens Tokens
-	err := c.post(ctx, "/api/v1/login", map[string]string{
+	body := map[string]string{
 		"project_id":    c.ProjectID,
 		"client_id":     c.ClientID,
 		"client_secret": c.ClientSecret,
 		"org_id":        org,
 		"email":         email,
 		"password":      password,
-	}, false, &tokens)
+	}
+	if strings.TrimSpace(code) != "" {
+		body["code"] = strings.TrimSpace(code)
+	}
+	var tokens Tokens
+	err := c.post(ctx, "/api/v1/login", body, false, &tokens)
 	return tokens, err
 }
 
